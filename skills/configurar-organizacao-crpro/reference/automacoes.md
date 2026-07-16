@@ -121,6 +121,12 @@ Pergunta sim/não e ramifica:
 - `avisar_vendedor` → para o `responsavel` (dono do contato) ou um `user_id` — precisa ser **um usuário do CRM**.
 - Avisar um **número externo** (ex.: a cozinha, um parceiro) que **não é usuário do CRM** só é possível pela tool do **agente de IA** `notify_whatsapp` (`config.notify_phone`) — ou seja, depende de ter o agente ligado.
 
+### Janela e templates do WhatsApp
+
+`enviar_mensagem` é um nó de workflow, não uma tool de envio direto. Em uma conversa com janela de atendimento aberta, `delivery_mode: "session"` pode usar texto livre. Fora da janela permitida pelo WhatsApp, use `delivery_mode: "template"` ou `"auto"` com `template_name`, `template_language` e parâmetros aprovados. Um workflow de reengajamento não deve presumir que texto livre será entregue após horas/dias de inatividade.
+
+Antes de ativar uma automação que envia mensagens, confirme o template e o efeito externo com o operador.
+
 ## Regra de ouro
 
 - **Não centralize o agente de IA nas automações.** Para interpretar respostas, prefira `interpretar_resposta` (determinístico) — não delegue à IA. Automação e agente de IA são camadas separadas.

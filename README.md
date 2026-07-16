@@ -1,51 +1,98 @@
 # skill-crm-claude
 
-Skill de **Claude Code** que orienta um agente a **configurar uma organização inteira no CRPro** (crpro.com.br) pelo servidor MCP do CRPro: funil/Kanban (estágios, pilares de jornada, marcos de conversão, valores), etiquetas, automações e o agente de IA.
+Skill operacional para **consultar, administrar e configurar organizações no CRPro** pelo MCP. A instalação deste repositório inclui aderência à organização **Nexo org2** do José Pedro, além do fluxo genérico de onboarding.
 
-## O que tem aqui
+## Conteúdo
 
+```text
+skills/configurar-organizacao-crpro/
+├── SKILL.md
+└── reference/
+    ├── organizacao-nexo-org2.md
+    ├── catalogo-tools.md
+    ├── automacoes.md
+    ├── prompt-do-agente.md
+    └── playbooks-por-nicho.md
 ```
-skills/
-  configurar-organizacao-crpro/
-    SKILL.md                          # fluxo de onboarding + regras de ouro
-    reference/
-      catalogo-tools.md               # as 25 tools do MCP (schemas exatos, erros)
-      automacoes.md                   # gatilhos, nós, edges, exemplo de workflow
-      prompt-do-agente.md             # system_prompt, ajustes, follow-ups, tools do agente
-      playbooks-por-nicho.md          # entrevista + 4 nichos mapeados em funil completo
+
+## Instalação no Hermes Agent
+
+Copie a pasta da skill para o profile desejado:
+
+```bash
+mkdir -p ~/.hermes/profiles/<profile>/skills/crm
+cp -R skills/configurar-organizacao-crpro \
+  ~/.hermes/profiles/<profile>/skills/crm/
 ```
 
-## Como usar (instalar a skill)
+Configure o segredo no `.env` do profile, nunca no repositório:
 
-**Claude Code — skill pessoal** (fica disponível em qualquer projeto):
+```dotenv
+CRPRO_MCP_TOKEN=<token-gerado-no-painel>
+```
+
+Configure o MCP no `config.yaml`:
+
+```yaml
+mcp_servers:
+  crpro:
+    url: https://prototipodev.crpro.com.br/api/mcp
+    headers:
+      Authorization: Bearer ${CRPRO_MCP_TOKEN}
+    sampling:
+      enabled: false
+    enabled: true
+```
+
+Valide com:
+
+```bash
+hermes --profile <profile> mcp test crpro
+hermes --profile <profile> config check
+```
+
+O carregador de skills é inicializado no começo da sessão. Reinicie o gateway/profile ou inicie uma nova sessão após instalar.
+
+## Instalação no Claude Code
+
 ```bash
 mkdir -p ~/.claude/skills
 cp -R skills/configurar-organizacao-crpro ~/.claude/skills/
 ```
 
-**Claude Code — skill de um projeto** (só naquele repositório): copie a pasta para `.claude/skills/` do projeto.
-
-Depois, dentro de uma sessão do Claude Code que tenha o **MCP `crpro` conectado**, é só pedir algo como _"configura minha organização no CRPro"_ / _"cria meu funil de vendas"_ que a skill é acionada.
-
-## Conectar o MCP do CRPro
-
-Gere um token em **Configurações → Conta → "Conecte sua IA"** no painel do CRPro e adicione o servidor ao seu cliente MCP:
-
-```json
-{
-  "mcpServers": {
-    "crpro": {
-      "url": "https://crpro.com.br/api/mcp",
-      "headers": { "Authorization": "Bearer SEU_TOKEN_AQUI" }
-    }
-  }
-}
-```
-
-> **Temporário** (enquanto o MCP não está na produção): use o ambiente de teste trocando a URL por `https://prototipodev.crpro.com.br/api/mcp` — o token é gerado no painel do próprio prototipodev, no mesmo caminho. Mesmas tools, mesmo formato.
-
-O token carrega os escopos (`crm`, `reports`, `automations`, `agent` — leitura/escrita) e opera nas organizações onde o dono do token é membro. Escritas estruturais (funil, estágio, automação, agente) exigem papel **owner/manager**.
+Conecte o mesmo endpoint MCP com o token em um secret/env do cliente. Não versione o bearer token.
 
 ## Escopo
 
-A skill cobre **apenas** o que o MCP do CRPro expõe (25 tools). Não envia mensagens no WhatsApp, não cria contas/organizações, não mexe em cobrança, não publica automações — essas ações são feitas por humano no painel do CRPro.
+A skill usa as 25 tools atuais do MCP para:
+
+- organizações, métricas, contatos, cards, funis, etapas e tags;
+- workflows em rascunho e status de automações publicadas;
+- prompt, configurações, follow-ups e tools do agente de IA.
+
+Ela não cria contas/organizações, não gerencia cobrança, não publica versões de automação e não oferece envio direto arbitrário de WhatsApp. O nó `enviar_mensagem` existe dentro de workflows e respeita regras de sessão/template do WhatsApp.
+
+## Segurança operacional
+
+- Toda sessão começa com `list_organizations`.
+- Escritas usam IDs relidos do MCP e terminam com verificação.
+- Alterações com efeito externo ou estrutural exigem diff/confirmação quando não foram solicitadas explicitamente.
+- `agent_delete_tool` deve permanecer fora do filtro padrão; é irreversível.
+- Tokens reais são rejeitados pela validação do repositório.
+
+## Validação
+
+```bash
+python3 -m pip install pyyaml
+python3 scripts/validate_skill.py
+python3 scripts/smoke_endpoint.py
+```
+
+A validação confere:
+
+- frontmatter YAML;
+- referências locais;
+- catálogo com 25 tools;
+- casos positivos, negativos e comportamentais em `evals/skill-cases.yaml`;
+- ausência de tokens MCP plausíveis;
+- rota HTTP do MCP sem enviar autenticação.

@@ -1,96 +1,224 @@
 ---
 name: configurar-organizacao-crpro
-description: Use quando alguém quiser configurar, montar ou organizar uma organização no CRPro (crpro.com.br) pelo MCP do CRPro (servidor `crpro`, endpoint /api/mcp) — criar funil/pipeline e estágios do Kanban, definir pilares de jornada e marcos de conversão, etiquetas/tags, automações/workflows, ou configurar o agente de IA (prompt, ajustes, follow-ups, tools). Termos-gatilho: onboarding de cliente, montar CRM, criar funil, configurar estágio, configurar automação, configurar agente de IA.
+description: >-
+  Use quando José ou Otto pedirem para consultar, operar, configurar ou auditar a organização Nexo org2 no CRPro via MCP: contatos, negócios, funis, etapas, tags, métricas, automações e agente de IA. Também use para onboarding ou reorganização de outra organização CRPro, sempre validando a organização autorizada antes de escrever.
+version: 2.0.0
+author: José Pedro / Hermes Agent
+license: MIT
+metadata:
+  hermes:
+    tags: [crm, crpro, nexo, mcp, whatsapp, automacoes]
+    related_skills: []
 ---
 
-# Configurar uma organização no CRPro (via MCP)
+# Gerenciar organizações no CRPro via MCP
 
 ## Visão geral
 
-O **CRPro** (crpro.com.br) é um CRM de WhatsApp. O servidor **MCP `crpro`** te dá 25 ferramentas para configurar uma organização **real, em produção**: funil (Kanban), etiquetas, automações e o agente de IA.
+Esta skill cobre operação e configuração do CRPro, não apenas onboarding. No Hermes, o servidor MCP chama-se `crpro` e suas tools aparecem como `mcp_crpro_<tool>`; em clientes que não adicionam prefixo, use o nome nativo listado em `reference/catalogo-tools.md`.
 
-**Princípio central — toda escrita é ao vivo, numa organização de produção.** Não existe sandbox. Cada `crm_create_pipeline`, `crm_update_stage`, `automation_create_workflow` etc. altera o CRM que o cliente usa com clientes reais. Portanto o método é sempre: **entender o negócio → propor a estrutura → confirmar com a pessoa → executar → reler e mostrar.** Nunca invente um funil sem entender o nicho.
+O alvo padrão desta instalação é a organização do José:
+
+- **Nome:** Nexo org2
+- **ID:** `d34e8872-178e-4b8f-833b-54306654a957`
+- **Slug:** `nexo-org2-201`
+- **Papel esperado:** `owner`
+
+Leia `reference/organizacao-nexo-org2.md` antes de qualquer alteração estrutural. IDs de funis, etapas, workflows e tools são dados vivos: releia o MCP antes de usá-los.
 
 ## Quando usar
 
-- A pessoa quer montar/organizar o CRM: criar funil, estágios, pilares, marcos, etiquetas, automações, ou configurar o agente de IA.
-- Onboarding de uma organização nova, ou reorganização de uma existente.
+- Consultar contatos, negócios, tags, métricas ou situação do atendimento.
+- Criar ou mover cards, aplicar tags e manter o Kanban.
+- Auditar, criar ou reorganizar funis e estágios.
+- Inspecionar ou preparar automações.
+- Auditar ou alterar prompt, ajustes, follow-ups e tools do agente de IA.
+- Configurar outra organização acessível pelo mesmo token.
 
-**Quando NÃO usar (não existe no MCP):** enviar mensagem no WhatsApp, criar conta/organização, mexer em cobrança/assinatura, criar funil de nutrição ou formulário, publicar automação. Essas ações são feitas por humano no painel — ou simplesmente não existem. Se precisar de uma delas, diga isso claramente em vez de tentar contornar.
+**Não use para:** criar conta/organização, cobrança, publicar versão de automação, criar funil de nutrição, enviar uma mensagem arbitrária diretamente a qualquer número ou alterar Instagram. Essas capacidades não existem neste MCP. Uma automação publicada pode conter o nó `enviar_mensagem`, mas isso não equivale a uma tool de envio direto.
 
-## Conexão e pré-requisitos (cheque ANTES de configurar)
+## Conexão e segurança
 
-1. **Servidor** `crpro` → `https://crpro.com.br/api/mcp`, header `Authorization: Bearer <token mcp_...>`. O token é gerado pelo cliente em **Configurações → Conta → "Conecte sua IA"**.
-   - <!-- TEMPORÁRIO: remover quando o MCP estiver na produção --> Enquanto o MCP ainda não está no ar na produção, use o ambiente de teste: `https://prototipodev.crpro.com.br/api/mcp` (token gerado no painel do próprio prototipodev). Mesmo formato, mesmas tools.
-2. **Escopos do token** limitam o que você consegue fazer. Se faltar um escopo, a tool nem aparece. Escopos: `crm:read`, `crm:write`, `reports:read`, `automations:read`, `automations:write`, `agent:read`, `agent:write`. (`orgs:read` é implícito — todo token tem.)
-3. **Papel na organização.** Toda escrita estrutural (pipeline, estágio, automação, agente) exige **owner** ou **manager**. Se vier `insufficient_role`, o token pertence a alguém sem permissão — peça um token de dono/gerente. Leitura e `crm_create_deal`/`crm_move_deal_stage`/`crm_add_tags` valem para qualquer papel.
-4. **`organization` em toda chamada.** Comece **sempre** por `list_organizations`, pegue o `id` (ou slug) da org certa e passe-o no campo `organization` de **todas** as chamadas seguintes. Se o token não tiver acesso àquela org, o erro é `org_not_allowed` (o mesmo erro para "não existe" e "é de outro dono" — não é bug, é anti-vazamento).
-5. **Agente de IA exige plano com IA** e **configuração inicial pelo painel.** As tools `agent_*` de escrita só funcionam se o agente já foi ligado uma vez em **Automação → Agente**; senão retornam `not_found` ("agente ainda não configurado"). Sem plano de IA, as tools de tipo de ferramenta ficam bloqueadas (`allowed_types` vazio).
+Configuração esperada no Hermes:
 
-## Fluxo de configuração (ordem recomendada)
+```yaml
+mcp_servers:
+  crpro:
+    url: https://prototipodev.crpro.com.br/api/mcp
+    headers:
+      Authorization: Bearer ${CRPRO_MCP_TOKEN}
+    sampling:
+      enabled: false
+```
 
-> Nas etapas 2, 5, 6 e 7 você toma decisões que moldam o CRM. **Proponha e confirme antes de escrever.**
+- O segredo fica somente em `.env` como `CRPRO_MCP_TOKEN`; nunca coloque o valor no `SKILL.md`, repositório, logs, respostas ou comandos exibidos.
+- O endpoint de produção documentado ainda deve ser validado antes da migração. Nesta instalação, use `prototipodev` até o teste MCP de produção passar.
+- `agent_delete_tool` permanece **desabilitada no filtro do MCP** por ser irreversível. Só habilite temporariamente após pedido e confirmação específicos do José.
+- Se a tool necessária não aparecer, teste a conexão e os escopos; não tente contornar a autorização.
 
-| # | Etapa | Tools | Nota |
-|---|-------|-------|------|
-| 0 | Conectar e escolher a org | `list_organizations` | Guarde o `organization` para todas as chamadas. |
-| 1 | **Entrevistar o negócio** | — | Nicho, o que vende, ticket, ciclo de venda, etapas reais, canais, equipe, se usa IA. Perguntas em `reference/playbooks-por-nicho.md`. |
-| 2 | **Desenhar e criar o funil** | `crm_create_pipeline` | Traduza o processo de venda em estágios ordenados. Já mande `stages` com pilar/marco/valor quando souber. |
-| 3 | **Refinar os estágios** | `crm_list_pipelines` → `crm_update_stage` | Marco de conversão, somar valor, ponto de entrada, cor, vincular funil de nutrição. |
-| 4 | **Gerenciar pipelines** (se houver +1) | `crm_update_pipeline` | Renomear, arquivar, definir padrão. |
-| 5 | **Etiquetas (tags)** | `crm_list_tags`, `crm_add_tags` | Defina a taxonomia e **sugira quando aplicar cada etiqueta**. |
-| 6 | **Automações** | `automation_create_workflow` → (humano publica) → `automation_set_status` | Nascem como **rascunho**. Ver `reference/automacoes.md`. |
-| 7 | **Agente de IA** (se o plano tiver) | `agent_update_settings`, `agent_update_prompt`, `agent_set_followups`, `agent_import_tools` | Ver `reference/prompt-do-agente.md`. |
-| 8 | **Verificar** | `crm_list_pipelines`, `agent_get_config`, `automation_list_workflows`… | Releia o que criou e mostre à pessoa. |
+## Protocolo obrigatório de escopo
 
-Esquema completo de cada tool (campos, tipos, limites, erros): **`reference/catalogo-tools.md`**.
+Em cada nova operação:
 
-## As três dimensões de um estágio (o que perguntar)
+1. Chame `list_organizations`.
+2. Para o alvo padrão, confirme exatamente `id=d34e8872-178e-4b8f-833b-54306654a957`, `role=owner` e `billing_ok=true`.
+3. Use o **ID**, não o nome, no campo `organization`.
+4. Se houver mais de uma organização e o pedido não identificar qual, não escreva até resolver a ambiguidade.
+5. Antes de escrever em um recurso, releia o recurso e obtenha IDs atuais.
 
-Ao desenhar o funil, cada estágio tem três configurações independentes que a pessoa **não vai citar sozinha** — você precisa perguntar:
+**Conclusão da etapa:** o alvo, o papel e o estado atual estão confirmados por resposta ao vivo do MCP.
 
-| Dimensão | Campo | Valores | O que é / quando usar |
-|----------|-------|---------|------------------------|
-| **Pilar da jornada** | `category` | `captacao` \| `qualificacao` \| `conversao` \| `null` | Classifica o estágio no dashboard de 3 pilares. Ex.: "Novo lead" = `captacao`; "Qualificado" = `qualificacao`; "Fechado" = `conversao`. |
-| **Marco de conversão** | `conversion_type` | `qualified` \| `proposal` \| `won` \| `lost` \| `null` | Marca o estágio como um evento-chave do funil (lead qualificado, proposta enviada, ganho, perdido). Alimenta métricas de conversão. `null` = etapa neutra. |
-| **Somar valor** | `compute_value` | `true` \| `false` | Se `true`, o valor (R$) dos negócios nesse estágio entra no total do pipeline. Use em estágios "com dinheiro na mesa" (Proposta, Negociação, Fechado). |
+## Níveis de ação
 
-**Perguntas obrigatórias antes de finalizar os estágios:**
-1. Algum estágio precisa **somar o valor** dos negócios no total do pipeline? (→ `compute_value`)
-2. Algum estágio é um **marco** — lead qualificado, proposta enviada, ganho ou perdido? (→ `conversion_type`)
-3. Algum estágio deve **disparar automação** (→ criar workflow com gatilho `mudou_de_etapa`) ou **vincular um funil de nutrição** já existente (→ `nutrition_funnel_id` em `crm_update_stage`)?
+### Leitura — execute sem confirmação
 
-E o **ponto de entrada**: exatamente um estágio por pipeline é onde novos leads caem (`is_default_entry_point`). Ao criar via `crm_create_pipeline`, o **primeiro** estágio da lista vira o ponto de entrada automaticamente.
+Inclui organizações, funis, contatos, negócios, tags, métricas, workflows, configuração e tools do agente. Resuma os dados relevantes e identifique a origem como **CRPro MCP**.
 
-**Funil não-vendas (operacional/fulfillment):** `category` e `conversion_type` existem para o funil de **vendas** e para o dashboard de 3 pilares. Se o funil for operacional (pedidos, suporte, produção, entrega), **deixe `category`/`conversion_type` como `null`** onde não houver um marco de venda de verdade — não force `proposal`/`qualificacao` num estágio que é só uma fase de operação. Use `compute_value` só se fizer sentido somar R$.
+### Escrita operacional explícita — execute e verifique
 
-## Regras de ouro (gotchas que quebram a configuração)
+Se o pedido já especifica ação e alvo, não peça uma segunda confirmação:
 
-- **`crm_create_pipeline` sem `stages`** = cria o template padrão de 5 etapas (Lead, Contato, Qualificação, Proposta, Fechado). **Com `stages`** = usa exatamente as suas (1 a 15). Não dá pra "adicionar" um estágio depois via tool — só criar o pipeline inteiro de novo ou editar os existentes com `crm_update_stage`. Planeje os estágios antes de criar.
-- **Ponto de entrada é único.** Setar `is_default_entry_point: true` num estágio desliga o dos outros do mesmo pipeline automaticamente.
-- **`crm_add_tags` é ADITIVO e idempotente.** Nunca remove tags; reenviar a mesma tag (mesmo com espaços/maiúsculas diferentes) não duplica. **Não existe** tool para criar etiqueta no catálogo isoladamente nem para remover tag — a tag "nasce" ao ser aplicada a um contato. **Numa org zerada (sem contatos), não dá para pré-provisionar a taxonomia** (`crm_add_tags` num telefone inexistente → `not_found`): documente as etiquetas planejadas para o cliente e aplique-as conforme os contatos chegam.
-- **Cards (deals) quase nunca nascem sozinhos.** `crm_create_deal` (você) e o painel criam cards. Automações **não** criam. A **única** criação automática a partir da conversa é a tool `move_kanban` do **agente de IA**: ao mover um contato sem deal, ela cria um (`value: 0`). Se o cliente precisa de "1 card por pedido/lead" automático e não vai usar o agente, avise que isso não está no escopo do MCP.
-- **Automações nascem `draft`.** `automation_create_workflow` **nunca** publica nem ativa. Um humano precisa **publicar pelo painel** (Configurações → Automações); só depois `automation_set_status` consegue ativar (senão `validation_error`: "publique antes"). Avise a pessoa desse passo manual.
-- **Interpretar resposta em automação é determinístico, não IA.** Os nós de resposta (`interpretar_resposta`: `numero_faixa`/`sim_nao`/`contem`/`qualquer`) usam palavra-chave/faixa — não o agente de IA. Não misture as duas coisas.
-- **Agente de IA: `agent_set_followups` SUBSTITUI tudo** (não é aditivo) e **não liga o follow-up** — o interruptor é `ai_followup_enabled` em `agent_update_settings`. Mandar `steps: []` apaga todos os follow-ups.
-- **`agent_delete_tool` exige `confirm: true`** literal. É irreversível.
-- **`agent_update_prompt`/`agent_update_settings` não criam o agente** — exigem que ele já exista (configurado uma vez no painel).
-- **"Mia" nas descrições das tools é rótulo legado** da funcionalidade de agente de IA. O agente de cada organização tem o nome que o cliente quiser — refira-se a ele como "o agente de IA", não "Mia".
+- criar negócio;
+- mover negócio para uma etapa;
+- adicionar tag a contato;
+- renomear campo não destrutivo solicitado explicitamente;
+- criar pipeline/workflow em **rascunho** conforme estrutura já aprovada.
+
+Antes da chamada, resolva IDs pelo MCP. Depois, releia o estado e reporte o resultado real.
+
+### Escrita estrutural ou com efeito externo — apresente diff e confirme
+
+Exige confirmação específica quando o pedido ainda é exploratório ou quando a ação pode interromper/alterar atendimento:
+
+- arquivar pipeline ou trocar o padrão;
+- substituir prompt do agente;
+- substituir toda a sequência de follow-ups;
+- ligar/desligar agente no WhatsApp;
+- ativar/inativar automação publicada;
+- mudar provider/modelo;
+- alterar tools que movem cards, notificam números ou agendam/cancelam eventos;
+- qualquer exclusão.
+
+Mostre: alvo, estado atual, estado proposto, efeito esperado e rollback possível. “Pode”, “manda”, “faz” ou “ok” após esse diff é confirmação.
+
+## Fluxos operacionais
+
+### Visão geral da operação
+
+1. `list_organizations` para validar o escopo.
+2. Em paralelo, quando independentes:
+   - `reports_get_metrics` para o período pedido;
+   - `crm_list_pipelines`;
+   - `crm_list_tags`;
+   - `automation_list_workflows`;
+   - `agent_get_config` e `agent_list_tools`.
+3. Relate separadamente: atendimento, CRM/Kanban, automações e agente de IA.
+4. Destaque inconsistências concretas, sem alterar nada por iniciativa própria.
+
+### Contato
+
+1. Use `crm_list_contacts` com `search` ou `crm_get_contact` por telefone/ID.
+2. Para aplicar tags, chame `crm_list_tags` antes e reutilize a grafia existente.
+3. Execute `crm_add_tags`.
+4. Verifique com `crm_get_contact`.
+
+### Negócio/card
+
+1. Releia `crm_list_pipelines` e obtenha `pipeline_id`/`stage_id` atuais.
+2. Localize o card com `crm_list_deals`; pagine se necessário.
+3. Execute `crm_create_deal` ou `crm_move_deal_stage`.
+4. Verifique com nova listagem filtrada por pipeline/etapa e busca.
+
+Nunca use um `stage_id` guardado na referência sem confirmar que ele ainda pertence ao pipeline atual.
+
+### Funil e estágios
+
+1. Entreviste o processo real: produto, ticket, ciclo, canais, equipe e pontos de decisão.
+2. Desenhe o pipeline inteiro antes de criar; não há tool para adicionar estágio isolado posteriormente.
+3. Defina três dimensões independentes:
+   - `category`: `captacao`, `qualificacao`, `conversao` ou `null`;
+   - `conversion_type`: `qualified`, `proposal`, `won`, `lost` ou `null`;
+   - `compute_value`: se o valor do card entra no total.
+4. Mostre o diff e obtenha aprovação quando estiver propondo uma nova estrutura.
+5. Execute e verifique.
+
+Gotchas:
+
+- O primeiro estágio de `crm_create_pipeline` vira o ponto de entrada.
+- `crm_create_pipeline` sem `stages` cria o template padrão de cinco etapas.
+- Um pipeline operacional não deve receber categorias de venda artificiais.
+- `crm_update_pipeline action=archive` não arquiva o padrão nem o último pipeline ativo.
+
+Playbooks por nicho: `reference/playbooks-por-nicho.md`.
+
+### Automações
+
+1. Leia `reference/automacoes.md` e valide gatilho, steps e edges.
+2. `automation_create_workflow` cria somente **rascunho**.
+3. Um humano publica a versão no painel.
+4. Só depois `automation_set_status` pode ativar.
+5. Ativar workflow capaz de enviar mensagem a terceiros exige confirmação específica.
+
+`automation_get_workflow` lê a definição publicada; um rascunho pode aparecer sem nodes/edges. Não declare que o rascunho está vazio sem considerar essa limitação.
+
+### Agente de IA
+
+1. Leia `agent_get_config` e `agent_list_tools`.
+2. Antes de alterar prompt, preserve localmente o conteúdo anterior ou seu hash e apresente um diff resumido.
+3. `agent_update_prompt` substitui o prompt inteiro.
+4. `agent_set_followups` substitui toda a sequência; `steps: []` apaga tudo e não liga o interruptor mestre.
+5. `agent_update_settings enabled_whatsapp=true` coloca o agente em contato com terceiros: confirme antes.
+6. Após qualquer escrita, releia configuração/tools e compare com o solicitado.
+
+Detalhes: `reference/prompt-do-agente.md`.
+
+## Verificação pós-escrita
+
+Toda escrita termina com uma evidência verificável:
+
+- tag: `crm_get_contact` mostra a tag;
+- card: `crm_list_deals` mostra etapa/status esperado;
+- pipeline: `crm_list_pipelines` mostra nome, ordem e `category`;
+- etapa: preserve a resposta de `crm_update_stage`; a listagem não mostra todos os campos;
+- workflow: listagem mostra nome/status; definição de rascunho pode não aparecer;
+- agente: `agent_get_config`/`agent_list_tools` refletem a mudança.
+
+Se a tool de leitura não expõe todos os campos alterados, declare **verificação parcial** e cite os campos confirmados pela resposta da escrita. Nunca invente uma releitura que o MCP não fornece.
+
+## Regras de domínio importantes
+
+- `crm_add_tags` é aditivo e idempotente; não remove tags.
+- Tags não têm cadastro isolado: surgem quando aplicadas a um contato existente.
+- Automações não criam cards. A tool `move_kanban` do agente pode criar um card com valor zero ao mover um contato sem deal.
+- Nós determinísticos de automação não são o agente de IA.
+- “Mia” nas descrições é rótulo legado; use “agente de IA”.
+- Mensagens de automação para WhatsApp devem respeitar janela de sessão e templates aprovados. Fora da janela, use `delivery_mode=template`/`auto` com template válido.
 
 ## Erros comuns
 
-| Erro (code) | Causa | O que fazer |
-|-------------|-------|-------------|
-| `org_not_allowed` | Org não está no token, ou você mandou o slug errado | Rode `list_organizations` e use o `id` exato. |
-| `insufficient_role` | Token não é de owner/manager | Peça um token de dono/gerente para escritas estruturais. |
-| `not_found` (agente) | Agente de IA nunca configurado no painel | Peça pra ligar o agente uma vez em Automação → Agente. |
-| `plan_limit` | Limite de pipelines do plano atingido | Não dá pra criar mais; arquive um (`crm_update_pipeline` archive) ou avise. |
-| `validation_error` ao ativar automação | Automação só tem rascunho | Humano publica pelo painel, depois `automation_set_status`. |
-| `allowed_types` vazio em `agent_list_tools` | Plano sem IA / sem tools | Não importe tools do agente; confirme o plano. |
+- `org_not_allowed`: rode `list_organizations` e use o ID exato.
+- `insufficient_role`: escrita estrutural exige owner/manager.
+- `org_billing_blocked`: cobrança bloqueia escritas de CRM.
+- `not_found` no agente: ele ainda não foi configurado uma vez no painel.
+- `plan_limit`: limite de pipelines atingido.
+- `validation_error` ao ativar workflow: falta versão publicada.
+- `allowed_types=[]`: plano sem tools de IA.
+- Campo extra: todos os inputs são estritos; remova argumentos não documentados.
 
-## Referências (leia conforme a etapa)
+## Referências
 
-- **`reference/catalogo-tools.md`** — as 24 tools com escopo, papel exigido, input schema (campos, tipos, limites) e códigos de erro. É a fonte da verdade dos argumentos.
-- **`reference/automacoes.md`** — gatilhos, tipos de nó/passo, `edges`, o ciclo rascunho→publicar→ativar, e um exemplo completo de workflow JSON.
-- **`reference/prompt-do-agente.md`** — como escrever o `system_prompt` alinhado ao CRPro, referência de todos os ajustes de `agent_update_settings`, follow-ups e tools do agente.
-- **`reference/playbooks-por-nicho.md`** — roteiro de entrevista + 4 nichos (estética/clínica, agência, infoproduto/mentoria, imobiliária) mapeados em funil completo (estágios + pilar + marco + valor), etiquetas e automações sugeridas.
+- `reference/organizacao-nexo-org2.md` — alvo padrão, inventário e alertas conhecidos.
+- `reference/catalogo-tools.md` — 25 tools, schemas, papéis e erros.
+- `reference/automacoes.md` — gatilhos, nós, edges e ciclo rascunho/publicação.
+- `reference/prompt-do-agente.md` — prompt, ajustes, follow-ups e tools.
+- `reference/playbooks-por-nicho.md` — entrevista e modelos de funil.
+
+## Checklist de conclusão
+
+- [ ] `list_organizations` confirmou o alvo autorizado ao vivo.
+- [ ] IDs foram relidos antes da escrita.
+- [ ] A ação respeitou o nível de confirmação.
+- [ ] Nenhum token apareceu em resposta, arquivo versionado ou log.
+- [ ] A resposta da escrita foi preservada.
+- [ ] O estado foi relido ou a verificação parcial foi declarada.
+- [ ] O relatório informa sistema de origem: CRPro MCP.
