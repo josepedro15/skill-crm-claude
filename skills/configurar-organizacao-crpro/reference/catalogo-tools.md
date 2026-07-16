@@ -41,10 +41,6 @@ Erros comuns a todas: `org_not_allowed`, `org_billing_blocked` (cobrança penden
 - **Input:** `{ organization, contact: { id } | { phone } }` — **exatamente um** de `id`(uuid) / `phone`(4–32).
 - **Saída:** contato com `tags`, `status`, contagem de notas, deals abertos/fechados. Sem match → `not_found`.
 
-### `crm_get_conversation`
-- **Input:** `{ organization, contact: { id } | { phone }, limit?(1–100, pad. 30), offset? }` — **exatamente um** de `id`/`phone`.
-- **Saída:** `contact` + `messages[]` (mais **recentes primeiro**) + `pagination`. Cada mensagem: `direction` (`inbound` = fala do contato; `outbound` = empresa/atendente/agente de IA), `sender_type`, `body`, `media_type`/`has_media`, `status`, `created_at`. **Somente leitura**; o conteúdo da mídia (`media_url`) **não** é exposto. Use para o agente entender o histórico antes de sugerir etiqueta, mover no funil ou responder.
-
 ### `crm_list_tags`
 - **Input:** `{ organization }`.
 - **Saída:** `tags[]` = `{ name, count }`, ordenado por uso. **Chame antes de `crm_add_tags`** para reusar nomes e não criar variantes.
