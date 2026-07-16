@@ -1,0 +1,36 @@
+# Mescle este bloco no config.yaml do profile Hermes.
+# O token permanece no .env como CRPRO_MCP_TOKEN; nunca substitua o placeholder aqui.
+mcp_servers:
+  crpro:
+    url: https://prototipodev.crpro.com.br/api/mcp
+    headers:
+      Authorization: Bearer ${CRPRO_MCP_TOKEN}
+    sampling:
+      enabled: false
+    enabled: true
+    tools:
+      include:
+        - list_organizations
+        - reports_get_metrics
+        - crm_list_pipelines
+        - crm_list_deals
+        - crm_list_contacts
+        - crm_get_contact
+        - crm_list_tags
+        - crm_create_pipeline
+        - crm_create_deal
+        - crm_move_deal_stage
+        - crm_add_tags
+        - crm_update_stage
+        - crm_update_pipeline
+        - automation_list_workflows
+        - automation_get_workflow
+        - automation_create_workflow
+        - automation_set_status
+        - agent_get_config
+        - agent_list_tools
+        - agent_update_prompt
+        - agent_update_settings
+        - agent_set_followups
+        - agent_import_tools
+        - agent_update_tool

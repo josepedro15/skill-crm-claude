@@ -5,10 +5,21 @@ description: >-
 version: 2.0.0
 author: José Pedro / Hermes Agent
 license: MIT
+compatibility: "Hermes Agent com acesso HTTPS ao MCP CRPro"
+required_environment_variables:
+  - name: CRPRO_MCP_TOKEN
+    prompt: "Token do MCP CRPro"
+    help: "Gere o token no painel CRPro e armazene-o somente no .env do profile."
+    required_for: "Autenticação do servidor MCP crpro"
 metadata:
   hermes:
-    tags: [crm, crpro, nexo, mcp, whatsapp, automacoes]
-    related_skills: []
+    tags:
+      - crm
+      - crpro
+      - nexo
+      - mcp
+      - whatsapp
+      - automacoes
 ---
 
 # Gerenciar organizações no CRPro via MCP
@@ -17,12 +28,9 @@ metadata:
 
 Esta skill cobre operação e configuração do CRPro, não apenas onboarding. No Hermes, o servidor MCP chama-se `crpro` e suas tools aparecem como `mcp_crpro_<tool>`; em clientes que não adicionam prefixo, use o nome nativo listado em `reference/catalogo-tools.md`.
 
-O alvo padrão desta instalação é a organização do José:
-
-- **Nome:** Nexo org2
-- **ID:** `d34e8872-178e-4b8f-833b-54306654a957`
-- **Slug:** `nexo-org2-201`
-- **Papel esperado:** `owner`
+O alvo padrão desta instalação é a organização **Nexo org2**. Papel, cobrança,
+ID e slug não são versionados: obtenha-os por `list_organizations` em cada
+sessão e valide ao vivo se a operação solicitada é permitida.
 
 Leia `reference/organizacao-nexo-org2.md` antes de qualquer alteração estrutural. IDs de funis, etapas, workflows e tools são dados vivos: releia o MCP antes de usá-los.
 
@@ -39,21 +47,13 @@ Leia `reference/organizacao-nexo-org2.md` antes de qualquer alteração estrutur
 
 ## Conexão e segurança
 
-Configuração esperada no Hermes:
-
-```yaml
-mcp_servers:
-  crpro:
-    url: https://prototipodev.crpro.com.br/api/mcp
-    headers:
-      Authorization: Bearer ${CRPRO_MCP_TOKEN}
-    sampling:
-      enabled: false
-```
+Configuração esperada no Hermes: use o bloco completo em
+`templates/hermes-mcp-crpro.yaml`. Ele referencia `${CRPRO_MCP_TOKEN}` e usa
+allowlist de 24 tools; `agent_delete_tool` fica fora da exposição padrão.
 
 - O segredo fica somente em `.env` como `CRPRO_MCP_TOKEN`; nunca coloque o valor no `SKILL.md`, repositório, logs, respostas ou comandos exibidos.
 - O endpoint de produção documentado ainda deve ser validado antes da migração. Nesta instalação, use `prototipodev` até o teste MCP de produção passar.
-- `agent_delete_tool` permanece **desabilitada no filtro do MCP** por ser irreversível. Só habilite temporariamente após pedido e confirmação específicos do José.
+- `agent_delete_tool` permanece **fora da allowlist de forma permanente**. Esta distribuição não a habilita nem executa; qualquer exclusão deve ocorrer em procedimento administrativo separado, com aprovação humana explícita.
 - Se a tool necessária não aparecer, teste a conexão e os escopos; não tente contornar a autorização.
 
 ## Protocolo obrigatório de escopo
@@ -61,8 +61,8 @@ mcp_servers:
 Em cada nova operação:
 
 1. Chame `list_organizations`.
-2. Para o alvo padrão, confirme exatamente `id=d34e8872-178e-4b8f-833b-54306654a957`, `role=owner` e `billing_ok=true`.
-3. Use o **ID**, não o nome, no campo `organization`.
+2. Para o alvo padrão, localize uma única organização com nome exato `Nexo org2` e confirme ao vivo que o papel permite a operação e que a cobrança não bloqueia a escrita.
+3. Use o **ID devolvido nessa chamada**, não um ID salvo, no campo `organization`.
 4. Se houver mais de uma organização e o pedido não identificar qual, não escreva até resolver a ambiguidade.
 5. Antes de escrever em um recurso, releia o recurso e obtenha IDs atuais.
 
@@ -72,7 +72,7 @@ Em cada nova operação:
 
 ### Leitura — execute sem confirmação
 
-Inclui organizações, funis, contatos, negócios, tags, métricas, workflows, configuração e tools do agente. Resuma os dados relevantes e identifique a origem como **CRPro MCP**.
+Inclui organizações, funis, contatos, negócios, tags, métricas, workflows, configuração e tools do agente. Resuma somente os dados necessários, minimize PII e identifique a origem como **CRPro MCP**. Nunca despeje uma base de contatos: use busca/filtros, limite inicial de 25 e paginação apenas quando o pedido exigir.
 
 ### Escrita operacional explícita — execute e verifique
 
@@ -96,7 +96,7 @@ Exige confirmação específica quando o pedido ainda é exploratório ou quando
 - ligar/desligar agente no WhatsApp;
 - ativar/inativar automação publicada;
 - mudar provider/modelo;
-- alterar tools que movem cards, notificam números ou agendam/cancelam eventos;
+- executar `agent_import_tools` ou `agent_update_tool`: releia a configuração, mostre o manifesto/diff completo e destaque qualquer `move_kanban`, `add_tag`, `assign_attendant`, `send_catalog`, `send_media`, `schedule_reminder`, notificação ou ação de calendário;
 - qualquer exclusão.
 
 Mostre: alvo, estado atual, estado proposto, efeito esperado e rollback possível. “Pode”, “manda”, “faz” ou “ok” após esse diff é confirmação.
@@ -117,10 +117,12 @@ Mostre: alvo, estado atual, estado proposto, efeito esperado e rollback possíve
 
 ### Contato
 
-1. Use `crm_list_contacts` com `search` ou `crm_get_contact` por telefone/ID.
-2. Para aplicar tags, chame `crm_list_tags` antes e reutilize a grafia existente.
-3. Execute `crm_add_tags`.
-4. Verifique com `crm_get_contact`.
+1. Prefira `crm_list_contacts` com `search`, `limit: 25` e `offset: 0`, ou `crm_get_contact` quando o usuário já forneceu telefone/ID.
+2. Retorne apenas os campos necessários à tarefa; masque telefone/e-mail quando o valor completo não for indispensável.
+3. Não exporte nem despeje contatos em massa. Para contagens, use `limit: 1` e leia `pagination.total`.
+4. Para aplicar tags, chame `crm_list_tags` antes e reutilize a grafia existente.
+5. Execute `crm_add_tags`.
+6. Verifique com `crm_get_contact` e resuma sem repetir PII desnecessária.
 
 ### Negócio/card
 
@@ -164,11 +166,12 @@ Playbooks por nicho: `reference/playbooks-por-nicho.md`.
 ### Agente de IA
 
 1. Leia `agent_get_config` e `agent_list_tools`.
-2. Antes de alterar prompt, preserve localmente o conteúdo anterior ou seu hash e apresente um diff resumido.
+2. Antes de alterar prompt, preserve o hash anterior e apresente um diff resumido. Se rollback exigir o texto completo, mantenha-o apenas em memória/sessão privada, nunca no repositório ou em logs.
 3. `agent_update_prompt` substitui o prompt inteiro.
 4. `agent_set_followups` substitui toda a sequência; `steps: []` apaga tudo e não liga o interruptor mestre.
 5. `agent_update_settings enabled_whatsapp=true` coloca o agente em contato com terceiros: confirme antes.
-6. Após qualquer escrita, releia configuração/tools e compare com o solicitado.
+6. Para `agent_import_tools`/`agent_update_tool`, confirme após o diff sempre que a tool puder alterar CRM, atribuir atendente, comunicar terceiros, enviar mídia/catálogo, criar lembrete ou operar calendário.
+7. Após qualquer escrita, releia configuração/tools e compare com o solicitado.
 
 Detalhes: `reference/prompt-do-agente.md`.
 
@@ -207,7 +210,7 @@ Se a tool de leitura não expõe todos os campos alterados, declare **verificaç
 
 ## Referências
 
-- `reference/organizacao-nexo-org2.md` — alvo padrão, inventário e alertas conhecidos.
+- `reference/organizacao-nexo-org2.md` — resolução segura do alvo e inventário efêmero.
 - `reference/catalogo-tools.md` — 25 tools, schemas, papéis e erros.
 - `reference/automacoes.md` — gatilhos, nós, edges e ciclo rascunho/publicação.
 - `reference/prompt-do-agente.md` — prompt, ajustes, follow-ups e tools.
@@ -219,6 +222,7 @@ Se a tool de leitura não expõe todos os campos alterados, declare **verificaç
 - [ ] IDs foram relidos antes da escrita.
 - [ ] A ação respeitou o nível de confirmação.
 - [ ] Nenhum token apareceu em resposta, arquivo versionado ou log.
+- [ ] PII foi minimizada e nenhuma base de contatos foi despejada.
 - [ ] A resposta da escrita foi preservada.
 - [ ] O estado foi relido ou a verificação parcial foi declarada.
 - [ ] O relatório informa sistema de origem: CRPro MCP.
