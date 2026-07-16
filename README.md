@@ -42,6 +42,8 @@ Gere um token em **Configurações → Conta → "Conecte sua IA"** no painel do
 }
 ```
 
+> **Temporário** (enquanto o MCP não está na produção): use o ambiente de teste trocando a URL por `https://prototipodev.crpro.com.br/api/mcp` — o token é gerado no painel do próprio prototipodev, no mesmo caminho. Mesmas tools, mesmo formato.
+
 O token carrega os escopos (`crm`, `reports`, `automations`, `agent` — leitura/escrita) e opera nas organizações onde o dono do token é membro. Escritas estruturais (funil, estágio, automação, agente) exigem papel **owner/manager**.
 
 ## Escopo

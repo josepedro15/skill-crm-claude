@@ -21,6 +21,7 @@ O **CRPro** (crpro.com.br) é um CRM de WhatsApp. O servidor **MCP `crpro`** te 
 ## Conexão e pré-requisitos (cheque ANTES de configurar)
 
 1. **Servidor** `crpro` → `https://crpro.com.br/api/mcp`, header `Authorization: Bearer <token mcp_...>`. O token é gerado pelo cliente em **Configurações → Conta → "Conecte sua IA"**.
+   - <!-- TEMPORÁRIO: remover quando o MCP estiver na produção --> Enquanto o MCP ainda não está no ar na produção, use o ambiente de teste: `https://prototipodev.crpro.com.br/api/mcp` (token gerado no painel do próprio prototipodev). Mesmo formato, mesmas tools.
 2. **Escopos do token** limitam o que você consegue fazer. Se faltar um escopo, a tool nem aparece. Escopos: `crm:read`, `crm:write`, `reports:read`, `automations:read`, `automations:write`, `agent:read`, `agent:write`. (`orgs:read` é implícito — todo token tem.)
 3. **Papel na organização.** Toda escrita estrutural (pipeline, estágio, automação, agente) exige **owner** ou **manager**. Se vier `insufficient_role`, o token pertence a alguém sem permissão — peça um token de dono/gerente. Leitura e `crm_create_deal`/`crm_move_deal_stage`/`crm_add_tags` valem para qualquer papel.
 4. **`organization` em toda chamada.** Comece **sempre** por `list_organizations`, pegue o `id` (ou slug) da org certa e passe-o no campo `organization` de **todas** as chamadas seguintes. Se o token não tiver acesso àquela org, o erro é `org_not_allowed` (o mesmo erro para "não existe" e "é de outro dono" — não é bug, é anti-vazamento).
