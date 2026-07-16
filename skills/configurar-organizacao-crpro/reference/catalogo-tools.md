@@ -155,9 +155,10 @@ Erros comuns a todas: `org_not_allowed`, `org_billing_blocked` (cobrança penden
 - **Saída:** tools importadas + `skipped[]`. Detalhes e `config` por tipo → **`prompt-do-agente.md`**.
 
 ### `agent_update_tool` · `agent:write` · **owner/manager**
-- **Input:** `{ organization, tool_id(uuid), patch }` — `patch` com ≥1 de `display_name?(1–200)`, `description?`, `config?{}`, `sort_order?(int)`. **`type` e `name` são imutáveis** (para trocar, delete + reimporte).
+- **Input:** `{ organization, tool_id(uuid), patch }` — `patch` com ≥1 de `display_name?(1–200)`, `description?`, `config?{}`, `sort_order?(int)`. **`type` e `name` são imutáveis** pela allowlist segura.
 - **Erros:** `not_found`, `validation_error`.
 
 ### `agent_delete_tool` · `agent:write` · **owner/manager** · destrutivo
+- **Somente catálogo:** esta tool fica permanentemente fora da allowlist segura e não deve ser habilitada por esta distribuição.
 - **Input:** `{ organization, tool_id(uuid), confirm: true }` — `confirm` precisa ser **literalmente `true`** (ausente/`false` = `validation_error` antes de rodar). Irreversível.
 - **Saída:** `{ deleted: true, tool_id }`.

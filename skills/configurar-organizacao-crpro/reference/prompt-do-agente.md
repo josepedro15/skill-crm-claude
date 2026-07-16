@@ -92,7 +92,7 @@ Depois: `agent_update_settings { organization, ai_followup_enabled: true }`.
 
 ## Tools do agente (`agent_import_tools`)
 
-Dão "mãos" ao agente. Só entram tipos liberados pelo plano (`allowed_types` em `agent_list_tools`); item inválido é **pulado** (`skipped`), não derruba o lote. `name` é normalizado para slug (minúsculas, `_`). `type` é **imutável** depois (para trocar: `agent_delete_tool` + reimportar).
+Dão "mãos" ao agente. Só entram tipos liberados pelo plano (`allowed_types` em `agent_list_tools`); item inválido é **pulado** (`skipped`), não derruba o lote. `name` é normalizado para slug (minúsculas, `_`). `type` e `name` são **imutáveis** pela allowlist segura; uma troca exige procedimento administrativo separado, fora desta skill.
 
 **Manifesto:** `{ version?: 1, import_mode?: "create_only"|"upsert", tools: [{ name, display_name?, description, type, sort_order?, config }] }`.
 A `description` é **crítica**: é o que o LLM lê para decidir quando chamar a tool. Escreva-a orientada à intenção do lead ("Use quando o cliente confirmar que quer comprar").
@@ -127,7 +127,7 @@ A `description` é **crítica**: é o que o LLM lê para decidir quando chamar a
     { "name": "avisar_time", "display_name": "Avisar o time",
       "type": "notify_whatsapp",
       "description": "Use quando o lead pedir para falar com um humano agora.",
-      "config": { "notify_phone": "5511999999999" } }
+      "config": { "notify_phone": "<E164_DESTINO>" } }
   ]
 }
 ```
@@ -137,5 +137,5 @@ A `description` é **crítica**: é o que o LLM lê para decidir quando chamar a
 - `agent_update_prompt`/`agent_update_settings`/`agent_set_followups` **não criam** o agente — exigem que ele já exista (painel).
 - `agent_set_followups` substitui tudo; e **não liga** o follow-up.
 - `agent_import_tools` pula itens fora do plano (veja `skipped`); confira `allowed_types` antes.
-- `agent_delete_tool` exige `confirm: true` e é irreversível.
-- Guarde um backup do manifesto (`agent_list_tools`) antes de deletar tools — dá pra restaurar reimportando.
+- Antes de importar/atualizar tools, releia `agent_list_tools`, mostre o diff completo e confirme qualquer efeito em CRM, atribuição, comunicação, mídia, lembretes ou calendário.
+- `agent_delete_tool` é irreversível e fica permanentemente fora da allowlist desta distribuição; não a habilite como atalho.
