@@ -75,7 +75,7 @@ Não altera `temperature` nem Instagram (super-admin only). `handoff_trigger` é
 
 ## Follow-ups (`agent_set_followups`)
 
-Sequência de mensagens quando o lead **para de responder**. `agent_set_followups` **SUBSTITUI** toda a lista (não soma); `steps: []` apaga. E **não liga sozinho** — ligue `ai_followup_enabled: true` em `agent_update_settings`.
+Sequência de mensagens quando o lead **para de responder**. `agent_set_followups` **SUBSTITUI** toda a lista (não soma); `steps: []` apaga. E **não liga sozinho** — ligue `ai_followup_enabled: true` em `agent_update_settings`. Substituir a lista ou ligar follow-up muda mensagens enviadas a terceiros: apresente a sequência e confirme antes.
 
 - `delay_minutes` (1–44640 = até 31 dias): minutos de **silêncio** após a última mensagem da IA antes de disparar aquele passo.
 - `body` (≤2000, opcional): texto fixo. Vazio/omitido = a IA gera o texto no momento.

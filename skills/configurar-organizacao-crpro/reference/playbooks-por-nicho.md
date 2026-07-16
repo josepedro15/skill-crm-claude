@@ -4,6 +4,8 @@ O funil tem que espelhar o **processo comercial real** do cliente, não um model
 
 ## Roteiro de entrevista (faça antes de configurar)
 
+> **WhatsApp e reengajamento:** qualquer automação sugerida para horas/dias depois deve respeitar a janela de atendimento. Fora da janela, planeje um template aprovado e `delivery_mode: "template"`/`"auto"`; não prometa texto livre por sessão.
+
 1. **O que você vende, exatamente?** Produto/serviço, ticket médio, é venda rápida ou ciclo longo?
 2. **Como o lead chega?** Instagram, tráfego pago, indicação, site, WhatsApp direto? (→ vira etiqueta de origem)
 3. **Descreva o passo a passo de hoje**, do primeiro "oi" até o fechamento. Cada passo distinto = candidato a estágio.
