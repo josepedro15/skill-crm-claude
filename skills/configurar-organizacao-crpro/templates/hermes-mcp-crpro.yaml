@@ -16,6 +16,7 @@ mcp_servers:
         - crm_list_deals
         - crm_list_contacts
         - crm_get_contact
+        - crm_get_conversation
         - crm_list_tags
         - crm_create_pipeline
         - crm_create_deal
@@ -29,7 +30,10 @@ mcp_servers:
         - automation_set_status
         - agent_get_config
         - agent_list_tools
+        - agent_list_runs
+        - agent_list_prompt_versions
         - agent_update_prompt
+        - agent_rollback_prompt
         - agent_update_settings
         - agent_set_followups
         - agent_import_tools

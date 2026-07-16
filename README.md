@@ -35,7 +35,7 @@ CRPRO_MCP_TOKEN=<token-gerado-no-painel>
 
 Configure o MCP no `config.yaml` usando o bloco completo de
 [`templates/hermes-mcp-crpro.yaml`](skills/configurar-organizacao-crpro/templates/hermes-mcp-crpro.yaml).
-O template usa `${CRPRO_MCP_TOKEN}` e uma **allowlist explícita de 24 tools**;
+O template usa `${CRPRO_MCP_TOKEN}` e uma **allowlist explícita de 28 tools**;
 `agent_delete_tool` não fica exposta ao agente.
 
 Valide com:
@@ -57,7 +57,7 @@ etapa de conversão que remova essas extensões.
 
 ## Escopo
 
-A skill cataloga as 25 tools atuais do MCP e expõe **24 por padrão** para:
+A skill cataloga as 29 tools atuais do MCP e expõe **28 por padrão** para:
 
 - organizações, métricas, contatos, cards, funis, etapas e tags;
 - workflows em rascunho e status de automações publicadas;
@@ -86,7 +86,7 @@ A validação confere:
 
 - frontmatter e extensões Hermes;
 - referências locais inline, por referência e por âncora;
-- catálogo exato com 25 tools e allowlist segura com 24;
+- catálogo exato com 29 tools e allowlist segura com 28;
 - estrutura dos casos e contrato comportamental determinístico em `evals/skill-cases.yaml`;
 - ausência de credenciais concretas e metadados/PII operacionais no tip público;
 - rota HTTPS exata do MCP, sem redirects e sem enviar autenticação.

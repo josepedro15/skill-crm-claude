@@ -49,7 +49,7 @@ Leia `reference/organizacao-nexo-org2.md` antes de qualquer alteração estrutur
 
 Configuração esperada no Hermes: use o bloco completo em
 `templates/hermes-mcp-crpro.yaml`. Ele referencia `${CRPRO_MCP_TOKEN}` e usa
-allowlist de 24 tools; `agent_delete_tool` fica fora da exposição padrão.
+allowlist de 28 tools; `agent_delete_tool` fica fora da exposição padrão.
 
 - O segredo fica somente em `.env` como `CRPRO_MCP_TOKEN`; nunca coloque o valor no `SKILL.md`, repositório, logs, respostas ou comandos exibidos.
 - O endpoint de produção documentado ainda deve ser validado antes da migração. Nesta instalação, use `prototipodev` até o teste MCP de produção passar.
@@ -211,7 +211,7 @@ Se a tool de leitura não expõe todos os campos alterados, declare **verificaç
 ## Referências
 
 - `reference/organizacao-nexo-org2.md` — resolução segura do alvo e inventário efêmero.
-- `reference/catalogo-tools.md` — 25 tools, schemas, papéis e erros.
+- `reference/catalogo-tools.md` — 29 tools, schemas, papéis e erros.
 - `reference/automacoes.md` — gatilhos, nós, edges e ciclo rascunho/publicação.
 - `reference/prompt-do-agente.md` — prompt, ajustes, follow-ups e tools.
 - `reference/playbooks-por-nicho.md` — entrevista e modelos de funil.

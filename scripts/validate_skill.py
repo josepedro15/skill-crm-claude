@@ -25,6 +25,7 @@ CANONICAL_TOOLS = (
     "crm_list_deals",
     "crm_list_contacts",
     "crm_get_contact",
+    "crm_get_conversation",
     "crm_list_tags",
     "crm_create_pipeline",
     "crm_create_deal",
@@ -38,7 +39,10 @@ CANONICAL_TOOLS = (
     "automation_set_status",
     "agent_get_config",
     "agent_list_tools",
+    "agent_list_runs",
+    "agent_list_prompt_versions",
     "agent_update_prompt",
+    "agent_rollback_prompt",
     "agent_update_settings",
     "agent_set_followups",
     "agent_import_tools",
@@ -269,7 +273,7 @@ def validate_tool_catalog_and_allowlist() -> None:
     if server.get("enabled") is not True:
         fail("servidor MCP deve estar habilitado no template")
     if not isinstance(include, list) or tuple(include) != SAFE_EXPOSED_TOOLS:
-        fail("template MCP deve expor exatamente as 24 tools seguras, na ordem canônica")
+        fail("template MCP deve expor exatamente as 28 tools seguras, na ordem canônica")
     if "agent_delete_tool" in include:
         fail("agent_delete_tool não pode aparecer na allowlist padrão")
 
@@ -445,7 +449,7 @@ def main() -> None:
     validate_evals_and_contract()
     validate_secret_scan_and_public_metadata()
     print(
-        "OK: frontmatter, referências, catálogo exato, allowlist 24/25, "
+        "OK: frontmatter, referências, catálogo exato, allowlist 28/29, "
         "contrato de evals, segredos e metadados públicos"
     )
 

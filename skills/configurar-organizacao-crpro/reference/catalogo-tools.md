@@ -1,6 +1,6 @@
 # Catálogo de tools do MCP CRPro (fonte da verdade)
 
-25 tools. Toda tool (menos `list_organizations`) exige o campo **`organization`** (string: `id` ou slug da org, vindo de `list_organizations`). Escritas estruturais exigem papel **owner/manager**; onde diz "qualquer papel", qualquer membership válido serve. Todo input é `.strict()` — **campo extra = `validation_error`** antes de rodar.
+29 tools. Toda tool (menos `list_organizations`) exige o campo **`organization`** (string: `id` ou slug da org, vindo de `list_organizations`). Escritas estruturais exigem papel **owner/manager**; onde diz "qualquer papel", qualquer membership válido serve. Todo input é `.strict()` — **campo extra = `validation_error`** antes de rodar.
 
 Erros comuns a todas: `org_not_allowed`, `org_billing_blocked` (cobrança pendente), `insufficient_role`, `validation_error`, `not_found`, `internal`.
 
@@ -40,6 +40,10 @@ Erros comuns a todas: `org_not_allowed`, `org_billing_blocked` (cobrança penden
 ### `crm_get_contact`
 - **Input:** `{ organization, contact: { id } | { phone } }` — **exatamente um** de `id`(uuid) / `phone`(4–32).
 - **Saída:** contato com `tags`, `status`, contagem de notas, deals abertos/fechados. Sem match → `not_found`.
+
+### `crm_get_conversation`
+- **Input:** `{ organization, contact: { id } | { phone }, limit?(1–100, def 30), offset? }` — **exatamente um** de `id`/`phone`.
+- **Saída:** `contact` + `messages[]` (mais **recentes primeiro**) + `pagination`. Cada mensagem: `direction` (`inbound` = fala do contato; `outbound` = empresa/atendente/agente de IA), `sender_type`, `body`, `media_type`/`has_media`, `status`, `created_at`. **Somente leitura**; o conteúdo da mídia (`media_url`) **não** é exposto. Use para o agente entender o histórico antes de sugerir etiqueta, mover no funil ou responder.
 
 ### `crm_list_tags`
 - **Input:** `{ organization }`.
@@ -127,9 +131,21 @@ Erros comuns a todas: `org_not_allowed`, `org_billing_blocked` (cobrança penden
 ### `agent_list_tools` · `agent:read`
 - **Input:** `{ organization }`. **Saída:** `tools[]` (id, name, type, description, config, sort_order) + `allowed_types[]` (tipos liberados pelo plano). `allowed_types` vazio = plano sem tools de IA.
 
+### `agent_list_runs` · `agent:read`
+- **Input:** `{ organization, status?[]("running"|"completed"|"failed"|"cancelled"|"skipped"), from?, to?(ISO, sobre `started_at`), limit?(1–100, def 25), offset?, include_stats?(bool) }`.
+- **Saída:** `runs[]` (contato, `status`, `model`, `total_tokens`, `cost_usd`, `trigger_source`, `failure_kind`, `error_message`, horários) + `pagination`. Com `include_stats: true`, adiciona `stats` (totais por status + custo/execuções dos últimos 7 dias). São os **logs de execução** do agente.
+
+### `agent_list_prompt_versions` · `agent:read`
+- **Input:** `{ organization, limit?(1–50, def 20) }`.
+- **Saída:** `versions[]` = `{ id, created_at, created_by (uuid do editor), source, agent_mode, model, provider, prompt_chars, prompt_preview(≤280) }`. Cada alteração salva a versão ANTERIOR. **Não** devolve o texto completo — use `agent_rollback_prompt` com o `id`.
+
 ### `agent_update_prompt` · `agent:write` · **owner/manager**
-- **Input:** `{ organization, prompt(1–20000) }`. Substitui o `system_prompt`. Guia de redação → **`prompt-do-agente.md`**.
+- **Input:** `{ organization, prompt(1–200000) }`. Substitui o `system_prompt`. Guia de redação → **`prompt-do-agente.md`**. A edição é atribuída ao **dono do token** no histórico de versões.
 - **Erros:** `not_found` (agente não configurado), `validation_error`.
+
+### `agent_rollback_prompt` · `agent:write` · **owner/manager**
+- **Input:** `{ organization, version_id(uuid) }` — id vindo de `agent_list_prompt_versions`. Restaura aquele prompt; o atual é salvo como nova versão antes (nada se perde).
+- **Erros:** `not_found` (versão inexistente/de outra org — anti-oráculo), `validation_error` (versão sem prompt).
 
 ### `agent_update_settings` · `agent:write` · **owner/manager**
 - **Input:** `{ organization, ...patch }` (≥1 campo). Todos opcionais:
