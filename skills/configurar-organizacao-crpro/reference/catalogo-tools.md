@@ -1,6 +1,6 @@
 # Catálogo de tools do MCP CRPro (fonte da verdade)
 
-29 tools. Toda tool (menos `list_organizations`) exige o campo **`organization`** (string: `id` ou slug da org, vindo de `list_organizations`). Escritas estruturais exigem papel **owner/manager**; onde diz "qualquer papel", qualquer membership válido serve. Todo input é `.strict()` — **campo extra = `validation_error`** antes de rodar.
+30 tools. Toda tool (menos `list_organizations`) exige o campo **`organization`** (string: `id` ou slug da org, vindo de `list_organizations`). Escritas estruturais exigem papel **owner/manager**; onde diz "qualquer papel", qualquer membership válido serve. Todo input é `.strict()` — **campo extra = `validation_error`** antes de rodar.
 
 Erros comuns a todas: `org_not_allowed`, `org_billing_blocked` (cobrança pendente), `insufficient_role`, `validation_error`, `not_found`, `internal`.
 
@@ -95,6 +95,12 @@ Erros comuns a todas: `org_not_allowed`, `org_billing_blocked` (cobrança penden
   - `{ organization, pipeline_id, action: "set_default" }`
 - **Erros:** `not_found`, `validation_error` (`cannot_archive_default` / `cannot_archive_last`).
 - **Saída:** `pipeline { ... }`.
+
+### `crm_delete_tags` · `crm:write` · **owner/manager** · destrutivo
+- **Somente catálogo:** fica **permanentemente fora da allowlist segura** (como `agent_delete_tool`) e não é habilitada por esta distribuição. Irreversível.
+- **Input:** `{ organization, tags[](1–1000, cada 1–80), confirm: true }` — `confirm` precisa ser **literalmente `true`** (ausente/`false` = `validation_error`). Case-sensitive: passe cada variante de caixa/acento.
+- **Comportamento:** remove os nomes do **catálogo** (`tags`) **e** do array `tags` de **todos os contatos** que os tinham (via RPC `remove_org_tags`, um statement atômico). Use para higiene de catálogo poluído. Chame `crm_list_tags` antes.
+- **Saída:** `{ tags_removed[], contacts_updated, catalog_removed }`.
 
 ---
 

@@ -211,7 +211,7 @@ Se a tool de leitura não expõe todos os campos alterados, declare **verificaç
 ## Referências
 
 - `reference/organizacao-nexo-org2.md` — resolução segura do alvo e inventário efêmero.
-- `reference/catalogo-tools.md` — 29 tools, schemas, papéis e erros.
+- `reference/catalogo-tools.md` — 30 tools, schemas, papéis e erros.
 - `reference/automacoes.md` — gatilhos, nós, edges e ciclo rascunho/publicação.
 - `reference/prompt-do-agente.md` — prompt, ajustes, follow-ups e tools.
 - `reference/playbooks-por-nicho.md` — entrevista e modelos de funil.

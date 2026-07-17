@@ -33,6 +33,7 @@ CANONICAL_TOOLS = (
     "crm_add_tags",
     "crm_update_stage",
     "crm_update_pipeline",
+    "crm_delete_tags",
     "automation_list_workflows",
     "automation_get_workflow",
     "automation_create_workflow",
@@ -49,7 +50,9 @@ CANONICAL_TOOLS = (
     "agent_update_tool",
     "agent_delete_tool",
 )
-SAFE_EXPOSED_TOOLS = tuple(tool for tool in CANONICAL_TOOLS if tool != "agent_delete_tool")
+SAFE_EXPOSED_TOOLS = tuple(
+    tool for tool in CANONICAL_TOOLS if tool not in ("agent_delete_tool", "crm_delete_tags")
+)
 
 REQUIRED_CASE_EXPECTATIONS = {
     ("positive_activation", "Configure os follow-ups da Mia para 1h e 1 dia"): {
@@ -274,8 +277,9 @@ def validate_tool_catalog_and_allowlist() -> None:
         fail("servidor MCP deve estar habilitado no template")
     if not isinstance(include, list) or tuple(include) != SAFE_EXPOSED_TOOLS:
         fail("template MCP deve expor exatamente as 28 tools seguras, na ordem canônica")
-    if "agent_delete_tool" in include:
-        fail("agent_delete_tool não pode aparecer na allowlist padrão")
+    for destructive in ("agent_delete_tool", "crm_delete_tags"):
+        if destructive in include:
+            fail(f"{destructive} (destrutiva) não pode aparecer na allowlist padrão")
 
     placeholder_re = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
     for path in (ROOT / "README.md", SKILL, SAFE_CONFIG):
@@ -449,7 +453,7 @@ def main() -> None:
     validate_evals_and_contract()
     validate_secret_scan_and_public_metadata()
     print(
-        "OK: frontmatter, referências, catálogo exato, allowlist 28/29, "
+        "OK: frontmatter, referências, catálogo exato, allowlist 28/30, "
         "contrato de evals, segredos e metadados públicos"
     )
 
